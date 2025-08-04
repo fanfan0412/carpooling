@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>可加入行程列表</title>
+  <style>
+    body { font-family: sans-serif; background: #f0f4f8; padding: 20px; }
+    h2 { text-align: center; }
+    .trip-card {
+      background: white;
+      padding: 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .trip-card h3 { margin: 0 0 8px; }
+    .trip-card p { margin: 4px 0; font-size: 14px; color: #333; }
+  </style>
+</head>
+<body>
+  <h2>目前可加入的行程</h2>
+  <div id="tripList">載入中...</div>
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+    async function loadTrips() {
+      const tripList = document.getElementById("tripList");
+      tripList.innerHTML = "<p>🔄 載入中...</p>";
+
+      try {
+        const res = await fetch("/api/getAvailableTrips");
+        const trips = await res.json();
+
+        if (!trips.length) {
+          tripList.innerHTML = "<p>目前沒有可加入的行程</p>";
+          return;
+        }
+
+        tripList.innerHTML = "";
+        trips.forEach(trip => {
+          const html = `
+            <div class="trip-card">
+              <h3>${trip.originCity} → ${trip.destinationCity}</h3>
+              <p><strong>出發時間：</strong>${trip.departureTime || "—"}</p>
+              <p><strong>人數上限：</strong>${trip.passengerLimit || "—"}</p>
+              <p><strong>起點：</strong>${trip.origin || "—"}</p>
+              <p><strong>終點：</strong>${trip.destination || "—"}</p>
+              <p><strong>發起者：</strong>${trip.creatorName || "—"}</p>
+            </div>
+          `;
+          tripList.insertAdjacentHTML("beforeend", html);
+        });
+      } catch (err) {
+        tripList.innerHTML = `<p style="color:red;">❌ 載入失敗，請稍後再試</p>`;
+        console.error("取得行程列表錯誤：", err);
+      }
+    }
+
+    window.onload = async () => {
+      await liff.init({ liffId: "2007468622-PMb5rArO" });
+      loadTrips();
+    };
+  </script>
+</body>
+</html>

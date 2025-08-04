@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>卡噗共乘首頁</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f0f4f8;
+      padding: 32px;
+      text-align: center;
+    }
+    h1 {
+      color: #333;
+    }
+    .btn {
+      display: block;
+      margin: 16px auto;
+      padding: 12px 24px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+      width: 80%;
+      max-width: 300px;
+    }
+    .btn:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <h1>歡迎使用卡噗共乘</h1>
+  <button class="btn" onclick="navigateTo('map.html')">🚗 建立行程</button>
+  <button class="btn" onclick="navigateTo('profile.html')">📋 我的訂單與紀錄</button>
+  <button class="btn" onclick="navigateTo('available-trips.html')">行程大廳</button>
+
+  <script>
+    function navigateTo(page) {
+      window.location.href = page;
+    }
+  </script>
+</body>
+</html>

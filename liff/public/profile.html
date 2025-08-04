@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>個人資料</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f9f9f9; }
+    .section { margin-bottom: 24px; }
+    .trip-card {
+      border: 1px solid #ccc; padding: 12px; border-radius: 8px; margin-bottom: 8px;
+      background: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="section">
+    <img id="avatar" width="80" style="border-radius: 50%;">
+    <h2 id="lineName">載入中...</h2>
+    <p>顯示名稱：<span id="displayNameText">—</span></p>
+    <input id="displayNameInput" placeholder="輸入新名稱">
+    <button onclick="updateDisplayName()">更新名稱</button>
+  </div>
+
+  <div class="section">
+    <h3>目前尋找中行程</h3>
+    <div id="seekingList"></div>
+  </div>
+
+  <div class="section">
+    <h3>即將發車的行程</h3>
+    <h4>作為發起者</h4>
+    <div id="upcomingCreator"></div>
+    <h4>作為乘客</h4>
+    <div id="upcomingPassenger"></div>
+  </div>
+
+  <div class="section">
+    <h3>歷史訂單</h3>
+    <h4>作為發起者</h4>
+    <div id="historyCreator"></div>
+    <h4>作為乘客</h4>
+    <div id="historyPassenger"></div>
+  </div>
+
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+    const liffId = "2007468622-l52Vr7rd"; // 你的 LIFF ID
+    const apiBase = "https://liff-map-api.vercel.app/api";
+    let userId = "";
+
+    async function init() {
+      try {
+        await liff.init({ liffId });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        const profile = await liff.getProfile();
+        document.getElementById("avatar").src = profile.pictureUrl;
+        document.getElementById("lineName").textContent = profile.displayName;
+        userId = profile.userId;
+
+        const res = await fetch(`${apiBase}/getUserInfo`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-vercel-key": "window.ENV.VERCEL_KEY"
+          },
+          body: JSON.stringify({ userId })
+        });
+
+        const data = await res.json();
+        document.getElementById("displayNameText").textContent = data.displayName || "—";
+        renderTrips("upcomingCreator", data.upcoming.creator);
+        renderTrips("upcomingPassenger", data.upcoming.passenger);
+        renderSeekingTrips("seekingList", data.seekingTrips);
+        renderTrips("historyCreator", data.history.creator);
+        renderTrips("historyPassenger", data.history.passenger);
+      } catch (err) {
+        alert("初始化錯誤：" + err);
+      }
+    }
+
+    function renderSeekingTrips(containerId, trips) {
+      const container = document.getElementById(containerId);
+      if (!trips || trips.length === 0) {
+        container.innerHTML = "<p>—</p>";
+        return;
+      }
+      container.innerHTML = "";
+      trips.forEach(t => {
+        const displayTime = t.startTime || (t.createdAt?.seconds ? new Date(t.createdAt.seconds * 1000).toLocaleString("zh-TW") : "—");
+        const div = document.createElement("div");
+        div.className = "trip-card";
+        div.innerHTML = `
+          <strong>${t.origin || ""} → ${t.destination || ""}</strong><br>
+          出發：${displayTime}
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderTrips(containerId, trips) {
+      const container = document.getElementById(containerId);
+      if (!trips || trips.length === 0) {
+        container.innerHTML = "<p>—</p>";
+        return;
+      }
+      container.innerHTML = "";
+      trips.forEach(t => {
+        const div = document.createElement("div");
+        div.className = "trip-card";
+        div.innerHTML = `
+          <strong>${t.originCity || ""} → ${t.destinationCity || ""}</strong><br>
+          ${t.origin || ""} → ${t.destination || ""}<br>
+          出發：${t.departureTime || ""}
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    async function updateDisplayName() {
+      const newName = document.getElementById("displayNameInput").value.trim();
+      if (!newName) return alert("請輸入新名稱");
+      try {
+        await fetch(`${apiBase}/updateDisplayName`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-vercel-key": "window.ENV.VERCEL_KEY"
+          },
+          body: JSON.stringify({ userId, newDisplayName: newName })
+        });
+        alert("✅ 名稱已更新！");
+        document.getElementById("displayNameText").textContent = newName;
+        document.getElementById("displayNameInput").value = "";
+      } catch (err) {
+        alert("更新名稱失敗：" + err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
